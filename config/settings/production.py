@@ -31,9 +31,18 @@ SECURE_HSTS_PRELOAD = True
 
 # Serve collected static assets from the application container.
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
+cloudinary_credentials = {
+    "CLOUD_NAME": env("CLOUDINARY_CLOUD_NAME", default=""),
+    "API_KEY": env("CLOUDINARY_API_KEY", default=""),
+    "API_SECRET": env("CLOUDINARY_API_SECRET", default=""),
+}
+if all(cloudinary_credentials.values()):
+    CLOUDINARY_STORAGE = cloudinary_credentials
+
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",

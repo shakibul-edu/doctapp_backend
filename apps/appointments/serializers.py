@@ -60,25 +60,30 @@ class AvailabilityScheduleSerializer(serializers.ModelSerializer):
 
 
 class ScheduleExceptionTypeField(serializers.ChoiceField):
-    legacy_values = {
+    legacy_to_api = {
         ScheduleException.ExceptionType.MODIFIED_HOURS: "MODIFIED_WORKING_HOURS",
         ScheduleException.ExceptionType.ONE_TIME: "ONE_TIME_CHANGE",
     }
+    api_to_model = {
+        "MODIFIED_WORKING_HOURS": ScheduleException.ExceptionType.MODIFIED_HOURS,
+        "ONE_TIME_CHANGE": ScheduleException.ExceptionType.ONE_TIME,
+    }
 
     def to_internal_value(self, data):
-        data = self.legacy_values.get(data, data)
-        return super().to_internal_value(data)
+        data = self.legacy_to_api.get(data, data)
+        value = super().to_internal_value(data)
+        return self.api_to_model.get(value, value)
 
 
 class ScheduleExceptionSerializer(serializers.ModelSerializer):
     chamber = serializers.UUIDField(required=False, allow_null=True)
     exception_type = ScheduleExceptionTypeField(
         choices={
-            "LEAVE": ScheduleException.ExceptionType.LEAVE,
-            "HOLIDAY": ScheduleException.ExceptionType.HOLIDAY,
-            "TEMPORARY_UNAVAILABLE": ScheduleException.ExceptionType.TEMPORARY_UNAVAILABLE,
-            "MODIFIED_WORKING_HOURS": ScheduleException.ExceptionType.MODIFIED_HOURS,
-            "ONE_TIME_CHANGE": ScheduleException.ExceptionType.ONE_TIME,
+            "LEAVE": "Leave",
+            "HOLIDAY": "Holiday",
+            "TEMPORARY_UNAVAILABLE": "Temporary unavailable",
+            "MODIFIED_WORKING_HOURS": "Modified working hours",
+            "ONE_TIME_CHANGE": "One-time schedule change",
         }
     )
     appointment_duration = serializers.IntegerField(
@@ -146,6 +151,7 @@ class ScheduleExceptionSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        data["chamber"] = str(instance.chamber_id) if instance.chamber_id else None
         data["exception_type"] = {
             ScheduleException.ExceptionType.MODIFIED_HOURS: "MODIFIED_WORKING_HOURS",
             ScheduleException.ExceptionType.ONE_TIME: "ONE_TIME_CHANGE",
