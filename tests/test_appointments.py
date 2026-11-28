@@ -205,6 +205,9 @@ class TestDoctorScheduleExceptions:
         )
         assert created.status_code == 201
         exception_id = created.data["id"]
+        assert ScheduleException.objects.get(id=exception_id).exception_type == (
+            ScheduleException.ExceptionType.MODIFIED_HOURS
+        )
         assert created.data["exception_type"] == "MODIFIED_WORKING_HOURS"
         assert created.data["appointment_duration"] == 45
         assert str(created.data["chamber"]) == str(chamber.id)
@@ -252,6 +255,13 @@ class TestDoctorScheduleExceptions:
             {**base_payload, "exception_type": "NOT_AN_EXCEPTION"},
             format="json",
         ).status_code == 400
+        legacy_value = client.post(
+            self.endpoint,
+            {**base_payload, "exception_type": "MODIFIED_HOURS"},
+            format="json",
+        )
+        assert legacy_value.status_code == 201
+        assert legacy_value.data["exception_type"] == "MODIFIED_WORKING_HOURS"
 
     def test_authentication_role_and_cross_doctor_isolation(self, appointment_setup):
         doctor_user, _, doctor, chamber, day = appointment_setup
