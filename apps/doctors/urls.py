@@ -33,6 +33,16 @@ urlpatterns = [
         DoctorScheduleExceptionDetailView.as_view(),
         name="doctor-schedule-exception-detail",
     ),
+    path(
+        "me/schedule-exceptions/",
+        DoctorScheduleExceptionListCreateView.as_view(),
+        name="doctor-schedule-exceptions-compatible",
+    ),
+    path(
+        "me/schedule-exceptions/<uuid:id>/",
+        DoctorScheduleExceptionDetailView.as_view(),
+        name="doctor-schedule-exception-detail-compatible",
+    ),
     path("me/assistants/", DoctorAssistantListCreateView.as_view(), name="doctor-assistants"),
     path(
         "me/assistants/<uuid:id>/",

@@ -87,6 +87,7 @@ class ScheduleException(models.Model):
     end_datetime = models.DateTimeField(blank=True, null=True)
     start_time = models.TimeField(blank=True, null=True)
     end_time = models.TimeField(blank=True, null=True)
+    appointment_duration_minutes = models.PositiveSmallIntegerField(blank=True, null=True)
     break_start = models.TimeField(blank=True, null=True)
     break_end = models.TimeField(blank=True, null=True)
     active = models.BooleanField(default=True, db_index=True)

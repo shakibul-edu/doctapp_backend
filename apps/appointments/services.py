@@ -98,9 +98,12 @@ def generate_available_slots(doctor, chamber=None, start_date=None, end_date=Non
                         override.end_time,
                         override.break_start,
                         override.break_end,
-                        matching_schedule.appointment_duration_minutes
-                        if matching_schedule
-                        else 30,
+                        override.appointment_duration_minutes
+                        or (
+                            matching_schedule.appointment_duration_minutes
+                            if matching_schedule
+                            else 30
+                        ),
                     )
                 )
             else:

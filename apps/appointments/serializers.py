@@ -59,8 +59,36 @@ class AvailabilityScheduleSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class ScheduleExceptionTypeField(serializers.ChoiceField):
+    legacy_values = {
+        ScheduleException.ExceptionType.MODIFIED_HOURS: "MODIFIED_WORKING_HOURS",
+        ScheduleException.ExceptionType.ONE_TIME: "ONE_TIME_CHANGE",
+    }
+
+    def to_internal_value(self, data):
+        data = self.legacy_values.get(data, data)
+        return super().to_internal_value(data)
+
+
 class ScheduleExceptionSerializer(serializers.ModelSerializer):
     chamber = serializers.UUIDField(required=False, allow_null=True)
+    exception_type = ScheduleExceptionTypeField(
+        choices={
+            "LEAVE": ScheduleException.ExceptionType.LEAVE,
+            "HOLIDAY": ScheduleException.ExceptionType.HOLIDAY,
+            "TEMPORARY_UNAVAILABLE": ScheduleException.ExceptionType.TEMPORARY_UNAVAILABLE,
+            "MODIFIED_WORKING_HOURS": ScheduleException.ExceptionType.MODIFIED_HOURS,
+            "ONE_TIME_CHANGE": ScheduleException.ExceptionType.ONE_TIME,
+        }
+    )
+    appointment_duration = serializers.IntegerField(
+        source="appointment_duration_minutes",
+        required=False,
+        allow_null=True,
+        min_value=1,
+        max_value=65535,
+    )
+    reason = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=255)
 
     class Meta:
         model = ScheduleException
@@ -73,6 +101,7 @@ class ScheduleExceptionSerializer(serializers.ModelSerializer):
             "end_datetime",
             "start_time",
             "end_time",
+            "appointment_duration",
             "break_start",
             "break_end",
             "active",
@@ -88,28 +117,40 @@ class ScheduleExceptionSerializer(serializers.ModelSerializer):
             ScheduleException.ExceptionType.MODIFIED_HOURS,
             ScheduleException.ExceptionType.ONE_TIME,
         ):
-            if attrs.get("start_time") is None or attrs.get("end_time") is None:
-                if getattr(self.instance, "start_time", None) is None or getattr(self.instance, "end_time", None) is None:
-                    raise serializers.ValidationError("Modified hours require start_time and end_time.")
             start_time = attrs.get("start_time", getattr(self.instance, "start_time", None))
             end_time = attrs.get("end_time", getattr(self.instance, "end_time", None))
-            if start_time is not None and end_time is not None and end_time <= start_time:
+            if start_time is None or end_time is None:
+                raise serializers.ValidationError("Modified hours require start_time and end_time.")
+            if end_time <= start_time:
                 raise serializers.ValidationError({"end_time": "End time must be after start time."})
 
-        chamber_id = attrs.get("chamber")
         request = self.context["request"]
         doctor = getattr(request.user, "doctor_profile", None)
         if doctor is None:
             raise serializers.ValidationError("Create your doctor profile first.")
-        if chamber_id:
-            try:
-                attrs["chamber"] = Chamber.objects.get(id=chamber_id, doctor=doctor)
-            except Chamber.DoesNotExist:
-                raise serializers.ValidationError({"chamber": "This chamber does not belong to you."})
-        else:
+        if "chamber" in attrs:
+            chamber_id = attrs["chamber"]
+            if chamber_id is None:
+                attrs["chamber"] = None
+            else:
+                try:
+                    attrs["chamber"] = Chamber.objects.get(id=chamber_id, doctor=doctor)
+                except Chamber.DoesNotExist:
+                    raise serializers.ValidationError({"chamber": "This chamber does not belong to you."})
+        elif self.instance is None:
             attrs["chamber"] = None
+        if "reason" in attrs and attrs["reason"] is None:
+            attrs["reason"] = ""
         attrs["doctor"] = doctor
         return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["exception_type"] = {
+            ScheduleException.ExceptionType.MODIFIED_HOURS: "MODIFIED_WORKING_HOURS",
+            ScheduleException.ExceptionType.ONE_TIME: "ONE_TIME_CHANGE",
+        }.get(instance.exception_type, instance.exception_type)
+        return data
 
 
 class AppointmentSerializer(serializers.ModelSerializer):

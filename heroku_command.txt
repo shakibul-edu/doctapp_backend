@@ -1,0 +1,12 @@
+heroku container:login
+
+heroku config:set DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_ALLOWED_HOSTS=doctapp-backend-10dc8af70e2f.herokuapp.com DJANGO_SECURE_SSL_REDIRECT=True -a doctapp-backend
+
+docker buildx build --platform linux/amd64 --provenance=false --output "type=image,name=registry.heroku.com/doctapp-backend/web,push=true,oci-mediatypes=false" .
+
+heroku container:release web -a doctapp-backend
+
+heroku run -a doctapp-backend -- python manage.py migrate --noinput
+
+heroku ps -a doctapp-backend
+curl.exe -I https://doctapp-backend-10dc8af70e2f.herokuapp.com/api/v1/health/ 
