@@ -1,0 +1,12 @@
+build:
+  docker:
+    web: Dockerfile
+
+release:
+  command:
+    - python manage.py migrate --noinput
+
+run:
+  web:
+    command:
+      - gunicorn config.wsgi:application --workers 2 --bind 0.0.0.0:$PORT

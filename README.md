@@ -11,6 +11,27 @@ docker compose exec backend python manage.py migrate
 docker compose exec backend pytest
 ```
 
+## Deploy to Heroku
+
+The repository includes a Heroku container build (`Dockerfile`) and release
+configuration (`heroku.yml`). Authenticate, create an app, provision
+Postgres, set the required environment variables, and push the container:
+
+```shell
+heroku login
+heroku create doctapp-backend
+heroku addons:create heroku-postgresql:essential-0 -a doctapp-backend
+heroku stack:set container -a doctapp-backend
+heroku config:set DJANGO_SECRET_KEY="<long-random-secret>" -a doctapp-backend
+heroku config:set DJANGO_ALLOWED_HOSTS="doctapp-backend.herokuapp.com" -a doctapp-backend
+heroku config:set DJANGO_SECURE_SSL_REDIRECT="True" -a doctapp-backend
+heroku config:set DJANGO_SETTINGS_MODULE="config.settings.production" -a doctapp-backend
+git push heroku feat-Doctor-Scheduling:main
+```
+
+Heroku runs migrations automatically during each release. Verify deployment
+at `https://doctapp-backend.herokuapp.com/api/v1/health/`.
+
 ## Authentication API
 
 Registering publicly always creates an active `PATIENT`; `DOCTOR` and

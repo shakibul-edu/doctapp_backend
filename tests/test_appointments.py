@@ -177,3 +177,125 @@ class TestAppointmentScheduling:
         )
         assert confirmed.status_code == 200
         assert confirmed.data["status"] == "CONFIRMED"
+
+
+@pytest.mark.django_db
+class TestDoctorScheduleExceptions:
+    endpoint = "/api/v1/doctors/me/schedule-exceptions/"
+
+    def test_schedule_exception_crud(self, appointment_setup):
+        doctor_user, _, doctor, chamber, day = appointment_setup
+        client = APIClient()
+        client.force_authenticate(doctor_user)
+
+        assert client.get(self.endpoint).status_code == 200
+        created = client.post(
+            self.endpoint,
+            {
+                "chamber": str(chamber.id),
+                "date": day.isoformat(),
+                "exception_type": "MODIFIED_WORKING_HOURS",
+                "start_time": "12:00",
+                "end_time": "14:00",
+                "appointment_duration": 45,
+                "reason": None,
+                "active": True,
+            },
+            format="json",
+        )
+        assert created.status_code == 201
+        exception_id = created.data["id"]
+        assert created.data["exception_type"] == "MODIFIED_WORKING_HOURS"
+        assert created.data["appointment_duration"] == 45
+        assert str(created.data["chamber"]) == str(chamber.id)
+
+        updated = client.patch(
+            f"{self.endpoint}{exception_id}/",
+            {"active": False},
+            format="json",
+        )
+        assert updated.status_code == 200
+        assert updated.data["active"] is False
+        assert str(updated.data["chamber"]) == str(chamber.id)
+
+        deleted = client.delete(f"{self.endpoint}{exception_id}/")
+        assert deleted.status_code == 204
+        assert not ScheduleException.objects.filter(doctor=doctor, id=exception_id).exists()
+
+    def test_validation_rejects_invalid_exception_data(self, appointment_setup):
+        doctor_user, _, _, chamber, day = appointment_setup
+        client = APIClient()
+        client.force_authenticate(doctor_user)
+        base_payload = {
+            "chamber": str(chamber.id),
+            "date": day.isoformat(),
+            "exception_type": "MODIFIED_WORKING_HOURS",
+            "start_time": "12:00",
+            "end_time": "14:00",
+        }
+
+        missing_hours = {**base_payload}
+        del missing_hours["end_time"]
+        assert client.post(self.endpoint, missing_hours, format="json").status_code == 400
+        assert client.post(
+            self.endpoint,
+            {**base_payload, "end_time": "11:00"},
+            format="json",
+        ).status_code == 400
+        assert client.post(
+            self.endpoint,
+            {**base_payload, "appointment_duration": 0},
+            format="json",
+        ).status_code == 400
+        assert client.post(
+            self.endpoint,
+            {**base_payload, "exception_type": "NOT_AN_EXCEPTION"},
+            format="json",
+        ).status_code == 400
+
+    def test_authentication_role_and_cross_doctor_isolation(self, appointment_setup):
+        doctor_user, _, doctor, chamber, day = appointment_setup
+        exception = ScheduleException.objects.create(
+            doctor=doctor,
+            chamber=chamber,
+            exception_type=ScheduleException.ExceptionType.HOLIDAY,
+            date=day,
+        )
+
+        anonymous = APIClient().get(self.endpoint)
+        assert anonymous.status_code == 401
+
+        patient = create_user("exceptions-patient@example.com", User.Role.PATIENT)
+        forbidden = APIClient()
+        forbidden.force_authenticate(patient)
+        assert forbidden.get(self.endpoint).status_code == 403
+
+        other_user = create_user("exceptions-other-doctor@example.com", User.Role.DOCTOR)
+        other_doctor = DoctorProfile.objects.create(
+            user=other_user,
+            professional_name="Dr Other",
+            specialty="General",
+            medical_registration_number="REG-EXCEPTIONS-OTHER",
+        )
+        other_chamber = Chamber.objects.create(doctor=other_doctor, chamber_name="Other")
+        other_exception = ScheduleException.objects.create(
+            doctor=other_doctor,
+            chamber=other_chamber,
+            exception_type=ScheduleException.ExceptionType.HOLIDAY,
+            date=day,
+        )
+
+        client = APIClient()
+        client.force_authenticate(doctor_user)
+        results = client.get(self.endpoint).data["results"]
+        assert [item["id"] for item in results] == [str(exception.id)]
+        assert client.get(f"{self.endpoint}{other_exception.id}/").status_code == 404
+        assert client.post(
+            self.endpoint,
+            {
+                "chamber": str(other_chamber.id),
+                "date": day.isoformat(),
+                "exception_type": "HOLIDAY",
+            },
+            format="json",
+        ).status_code == 400
