@@ -1,3 +1,6 @@
+For local docker build command
+docker compose up -d --force-recreate backend
+
 heroku container:login
 
 heroku config:set DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_ALLOWED_HOSTS=doctapp-backend-10dc8af70e2f.herokuapp.com DJANGO_SECURE_SSL_REDIRECT=True -a doctapp-backend

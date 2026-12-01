@@ -3,6 +3,24 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
+
+
+class Specialty(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=100)
+    active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="unique_specialty_name_case_insensitive")
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class DoctorProfile(models.Model):
@@ -20,7 +38,11 @@ class DoctorProfile(models.Model):
     professional_name = models.CharField(max_length=200)
     profile_picture = models.ImageField(upload_to="doctor_profiles/%Y/%m/", blank=True, null=True)
     bio = models.TextField(blank=True)
-    specialty = models.CharField(max_length=100, db_index=True)
+    specialties = models.ManyToManyField(
+        Specialty,
+        related_name="doctors",
+        blank=True,
+    )
     qualifications = models.TextField(blank=True)
     experience_years = models.PositiveIntegerField(default=0)
     medical_registration_number = models.CharField(max_length=100, unique=True)

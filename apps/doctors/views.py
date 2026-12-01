@@ -8,12 +8,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAssistant, IsDoctor
-from .models import DoctorAssistant, DoctorProfile
+from .models import DoctorAssistant, DoctorProfile, Specialty
 from .serializers import (
     DoctorAssistantCreateSerializer,
     DoctorAssistantSerializer,
     DoctorPublicSerializer,
     DoctorWriteSerializer,
+    SpecialtySerializer,
 )
 
 
@@ -23,7 +24,7 @@ class DoctorListView(generics.ListAPIView):
     filter_backends = (DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter)
     search_fields = (
         "professional_name",
-        "specialty",
+        "specialties__name",
         "qualifications",
         "languages",
         "chambers__chamber_name",
@@ -38,13 +39,19 @@ class DoctorListView(generics.ListAPIView):
     def get_queryset(self):
         qs = DoctorProfile.objects.filter(
             verification_status=DoctorProfile.VerificationStatus.APPROVED
-        ).prefetch_related("chambers")
+        ).prefetch_related("chambers", "specialties")
         specialization_values = self._get_query_values(("specialization", "specialty"))
         if specialization_values:
-            specialization_query = Q()
+            specialty_query = Q()
             for value in specialization_values:
-                specialization_query |= Q(specialty__iexact=value)
-            qs = qs.filter(specialization_query)
+                try:
+                    specialty_id = uuid.UUID(value)
+                except (ValueError, AttributeError):
+                    specialty_query |= Q(specialties__name__iexact=value)
+                else:
+                    specialty_query |= Q(specialties__id=specialty_id)
+                    specialty_query |= Q(specialties__name__iexact=value)
+            qs = qs.filter(specialty_query).distinct()
 
         hospital_values = self._get_query_values(("hospital",))
         if hospital_values:
@@ -82,27 +89,8 @@ class DoctorSpecializationListView(APIView):
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
-        specialties = (
-            DoctorProfile.objects.filter(
-                verification_status=DoctorProfile.VerificationStatus.APPROVED,
-            )
-            .exclude(specialty="")
-            .values_list("specialty", flat=True)
-            .distinct()
-            .order_by("specialty")
-        )
-
-        normalized = {}
-        for specialty in specialties:
-            key = specialty.strip().casefold()
-            if key:
-                normalized.setdefault(key, specialty.strip())
-
-        specializations = [
-            {"id": specialty, "name": specialty}
-            for specialty in normalized.values()
-        ]
-        return Response(specializations)
+        specialties = Specialty.objects.filter(active=True).order_by("name")
+        return Response(SpecialtySerializer(specialties, many=True).data)
 
 
 class DoctorFilterOptionsView(APIView):
@@ -123,6 +111,7 @@ class DoctorFilterOptionsView(APIView):
         return Response(
             {
                 "specializations": specialization_response.data,
+                "specialties": specialization_response.data,
                 "hospitals": hospital_options,
             }
         )
@@ -136,7 +125,7 @@ class DoctorDetailView(generics.RetrieveAPIView):
     def get_queryset(self):
         return DoctorProfile.objects.filter(
             verification_status=DoctorProfile.VerificationStatus.APPROVED
-        ).prefetch_related("chambers")
+        ).prefetch_related("chambers", "specialties")
 
 
 class DoctorMeView(generics.RetrieveUpdateAPIView):
@@ -147,7 +136,6 @@ class DoctorMeView(generics.RetrieveUpdateAPIView):
             user=self.request.user,
             defaults={
                 "professional_name": self.request.user.full_name,
-                "specialty": "",
                 "medical_registration_number": f"PENDING-{self.request.user.id}",
             },
         )
@@ -221,4 +209,6 @@ class AssistantDoctorsView(generics.ListAPIView):
             assistant=self.request.user,
             active=True,
         ).values("doctor_id")
-        return DoctorProfile.objects.filter(id__in=doctor_ids).prefetch_related("chambers")
+        return DoctorProfile.objects.filter(id__in=doctor_ids).prefetch_related(
+            "chambers", "specialties"
+        )

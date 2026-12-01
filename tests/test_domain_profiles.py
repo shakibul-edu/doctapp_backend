@@ -2,9 +2,14 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.doctors.models import DoctorAssistant, DoctorProfile
+from apps.doctors.models import DoctorAssistant, DoctorProfile, Specialty
 from apps.hospitals.models import Chamber, Hospital
 from apps.patients.models import PatientProfile
+
+
+def add_specialty(profile, name):
+    specialty, _ = Specialty.objects.get_or_create(name=name)
+    profile.specialties.add(specialty)
 
 
 def create_user(email, role):
@@ -48,10 +53,10 @@ class TestDoctorProfiles:
         profile = DoctorProfile.objects.create(
             user=doctor,
             professional_name="Dr Test",
-            specialty="Cardiology",
             medical_registration_number="REG-1",
             verification_status=DoctorProfile.VerificationStatus.PENDING,
         )
+        add_specialty(profile, "Cardiology")
         client = APIClient()
         client.force_authenticate(doctor)
 
@@ -61,20 +66,74 @@ class TestDoctorProfiles:
         me = client.get("/api/v1/doctors/me/")
         assert me.status_code == 200
 
+    def test_doctor_can_update_multiple_specialties(self):
+        doctor = create_user("multi-specialty@example.com", User.Role.DOCTOR)
+        profile = DoctorProfile.objects.create(
+            user=doctor,
+            professional_name="Dr Multi",
+            medical_registration_number="REG-MULTI",
+        )
+        cardiology, _ = Specialty.objects.get_or_create(name="Cardiology")
+        neurology, _ = Specialty.objects.get_or_create(name="Neurology")
+        client = APIClient()
+        client.force_authenticate(doctor)
+
+        updated = client.patch(
+            "/api/v1/doctors/me/",
+            {"specialties": [str(cardiology.id), str(neurology.id)]},
+            format="json",
+        )
+
+        assert updated.status_code == 200
+        assert {str(specialty_id) for specialty_id in updated.data["specialties"]} == {
+            str(cardiology.id),
+            str(neurology.id),
+        }
+        profile.refresh_from_db()
+        assert set(profile.specialties.values_list("id", flat=True)) == {
+            cardiology.id,
+            neurology.id,
+        }
+        assert client.get("/api/v1/doctors/me/").data["specialties"] == [
+            {"id": str(cardiology.id), "name": "Cardiology"},
+            {"id": str(neurology.id), "name": "Neurology"},
+        ]
+
+    def test_doctor_cannot_select_inactive_specialty(self):
+        doctor = create_user("inactive-specialty@example.com", User.Role.DOCTOR)
+        DoctorProfile.objects.create(
+            user=doctor,
+            professional_name="Dr Inactive",
+            medical_registration_number="REG-INACTIVE",
+        )
+        inactive, _ = Specialty.objects.get_or_create(name="Inactive")
+        inactive.active = False
+        inactive.save(update_fields=["active"])
+        client = APIClient()
+        client.force_authenticate(doctor)
+
+        response = client.patch(
+            "/api/v1/doctors/me/",
+            {"specialties": [str(inactive.id)]},
+            format="json",
+        )
+
+        assert response.status_code == 400
+        assert "specialties" in response.data
+
     def test_only_approved_doctors_appear_in_public_listing(self):
         approved = create_user("approved@example.com", User.Role.DOCTOR)
         rejected = create_user("rejected@example.com", User.Role.DOCTOR)
         approved_profile = DoctorProfile.objects.create(
             user=approved,
             professional_name="Approved Doctor",
-            specialty="Dermatology",
             medical_registration_number="REG-APP",
             verification_status=DoctorProfile.VerificationStatus.APPROVED,
         )
+        add_specialty(approved_profile, "Dermatology")
         DoctorProfile.objects.create(
             user=rejected,
             professional_name="Rejected Doctor",
-            specialty="Dermatology",
             medical_registration_number="REG-REJ",
             verification_status=DoctorProfile.VerificationStatus.REJECTED,
         )
@@ -93,10 +152,10 @@ class TestAssistantRelationships:
         profile = DoctorProfile.objects.create(
             user=doctor,
             professional_name="Owner Doctor",
-            specialty="General",
             medical_registration_number="REG-OWNER",
             verification_status=DoctorProfile.VerificationStatus.APPROVED,
         )
+        add_specialty(profile, "General")
         doctor_client = APIClient()
         doctor_client.force_authenticate(doctor)
 
@@ -135,15 +194,15 @@ class TestHospitalAndChamberRelationships:
         owner_profile = DoctorProfile.objects.create(
             user=owner,
             professional_name="Owner",
-            specialty="Surgery",
             medical_registration_number="REG-H-1",
         )
+        add_specialty(owner_profile, "Surgery")
         other_profile = DoctorProfile.objects.create(
             user=other,
             professional_name="Other",
-            specialty="Surgery",
             medical_registration_number="REG-H-2",
         )
+        add_specialty(other_profile, "Surgery")
         hospital = Hospital.objects.create(name="Test Hospital", address="Dhaka")
 
         client = APIClient()

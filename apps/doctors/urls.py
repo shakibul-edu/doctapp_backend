@@ -23,6 +23,7 @@ app_name = "doctors"
 urlpatterns = [
     path("", DoctorListView.as_view(), name="doctor-list"),
     path("filter-options/", DoctorFilterOptionsView.as_view(), name="doctor-filter-options"),
+    path("specialties/", DoctorSpecializationListView.as_view(), name="doctor-specialties"),
     path("specializations/", DoctorSpecializationListView.as_view(), name="doctor-specializations"),
     path("me/", DoctorMeView.as_view(), name="doctor-me"),
     path("me/schedules/", DoctorScheduleListCreateView.as_view(), name="doctor-schedules"),

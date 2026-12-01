@@ -87,6 +87,8 @@ OpenAPI is available at `/api/schema/`, with Swagger UI at `/api/docs/`.
 - `GET /api/v1/doctors/`
 - `GET /api/v1/doctors/{id}/`
 - `GET/PATCH /api/v1/doctors/me/`
+- `GET /api/v1/doctors/specialties/`
+- `GET /api/v1/doctors/filter-options/`
 - `GET/POST /api/v1/doctors/me/assistants/`
 - `DELETE /api/v1/doctors/me/assistants/{id}/`
 - `GET /api/v1/assistants/me/doctors/`
@@ -125,10 +127,25 @@ by a PostgreSQL GiST exclusion constraint on each doctor's
 `[start_at, end_at)` range. The migration enables `btree_gist`; PostgreSQL
 must therefore use the supplied `postgres:16-alpine` Docker database image.
 
-Doctor search supports `search`, `ordering`, and filters such as `specialty`,
-`experience_years`, `consultation_fee`, `hospital`, and `location`. Doctor and
-hospital/chamber writes cannot select or change ownership or verification
-fields outside the authorized workflow.
+Doctor specialties are managed as catalog entries in the Django admin. The
+specialty endpoint returns active entries as `{id, name}` objects. Public doctor
+profiles expose a `specialties` array of those objects; the legacy
+`specialty`/`specialization` response fields and `/specializations/` endpoint
+remain available for compatibility. `GET /api/v1/doctors/filter-options/`
+returns both `specialties` and the legacy `specializations` key.
+
+To edit a doctor's specialties, send their catalog IDs to
+`PATCH /api/v1/doctors/me/`, for example:
+
+```json
+{"specialties": ["<specialty-uuid-1>", "<specialty-uuid-2>"]}
+```
+
+Doctor search supports `search`, `ordering`, and filters such as `specialty`
+(one or more specialty UUIDs; specialty names are also accepted for
+compatibility), `experience_years`, `consultation_fee`, `hospital`, and
+`location`. Doctor and hospital/chamber writes cannot select or change
+ownership or verification fields outside the authorized workflow.
 
 ## React Native connectivity
 

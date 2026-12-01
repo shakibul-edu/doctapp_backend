@@ -1,13 +1,22 @@
 from rest_framework import serializers
 
 from apps.accounts.models import User
-from .models import DoctorAssistant, DoctorProfile
+from .models import DoctorAssistant, DoctorProfile, Specialty
+
+
+class SpecialtySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Specialty
+        fields = ("id", "name")
+        read_only_fields = fields
 
 
 class DoctorPublicSerializer(serializers.ModelSerializer):
     hospital_ids = serializers.SerializerMethodField()
     hospitals = serializers.SerializerMethodField()
     chambers = serializers.SerializerMethodField()
+    specialties = SpecialtySerializer(many=True, read_only=True)
+    specialty = serializers.SerializerMethodField()
     specialization = serializers.SerializerMethodField()
     verification_status = serializers.CharField(read_only=True)
 
@@ -15,7 +24,7 @@ class DoctorPublicSerializer(serializers.ModelSerializer):
         model = DoctorProfile
         fields = (
             "id", "professional_name", "profile_picture", "bio", "specialty",
-            "specialization",
+            "specialties", "specialization",
             "qualifications", "experience_years", "consultation_fee",
             "languages", "hospital_ids", "hospitals", "chambers",
             "verification_status", "created_at", "updated_at",
@@ -62,17 +71,31 @@ class DoctorPublicSerializer(serializers.ModelSerializer):
             for chamber in obj.chambers.filter(active=True).select_related("hospital")
         ]
 
+    def get_specialty(self, obj):
+        specialty = self._get_first_specialty(obj)
+        return specialty.name if specialty else ""
+
     def get_specialization(self, obj):
-        if not obj.specialty:
+        specialty = self._get_first_specialty(obj)
+        if specialty is None:
             return None
-        return {"id": obj.specialty, "name": obj.specialty}
+        return {"id": str(specialty.id), "name": specialty.name}
+
+    def _get_first_specialty(self, obj):
+        return next(iter(obj.specialties.all()), None)
 
 
 class DoctorWriteSerializer(serializers.ModelSerializer):
+    specialties = serializers.PrimaryKeyRelatedField(
+        queryset=Specialty.objects.filter(active=True),
+        many=True,
+        required=True,
+    )
+
     class Meta:
         model = DoctorProfile
         fields = (
-            "professional_name", "profile_picture", "bio", "specialty",
+            "professional_name", "profile_picture", "bio", "specialties",
             "qualifications", "experience_years", "medical_registration_number",
             "consultation_fee", "languages",
         )

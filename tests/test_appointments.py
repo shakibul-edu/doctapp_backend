@@ -11,7 +11,7 @@ from apps.appointments.models import (
     ScheduleException,
 )
 from apps.appointments.services import generate_available_slots
-from apps.doctors.models import DoctorAssistant, DoctorProfile
+from apps.doctors.models import DoctorAssistant, DoctorProfile, Specialty
 from apps.hospitals.models import Chamber
 from apps.patients.models import PatientProfile
 
@@ -35,11 +35,12 @@ def appointment_setup(db):
     doctor = DoctorProfile.objects.create(
         user=doctor_user,
         professional_name="Dr Schedule",
-        specialty="General",
         medical_registration_number="REG-SCHEDULE",
         consultation_fee="600.00",
         verification_status=DoctorProfile.VerificationStatus.APPROVED,
     )
+    specialty, _ = Specialty.objects.get_or_create(name="General")
+    doctor.specialties.add(specialty)
     chamber = Chamber.objects.create(
         doctor=doctor,
         chamber_name="Main",
@@ -284,7 +285,6 @@ class TestDoctorScheduleExceptions:
         other_doctor = DoctorProfile.objects.create(
             user=other_user,
             professional_name="Dr Other",
-            specialty="General",
             medical_registration_number="REG-EXCEPTIONS-OTHER",
         )
         other_chamber = Chamber.objects.create(doctor=other_doctor, chamber_name="Other")
