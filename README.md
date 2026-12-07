@@ -29,9 +29,11 @@ heroku config:set DJANGO_SETTINGS_MODULE="config.settings.production" -a doctapp
 git push heroku feat-Doctor-Scheduling:main
 ```
 
-Production media uploads use Cloudinary. Configure the `CLOUDINARY_URL`
-environment variable from your Cloudinary account (or set
-`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`).
+Local development uses Cloudinary when credentials are configured; otherwise,
+uploads are stored in the local `media/` directory. Add your Cloudinary
+`CLOUDINARY_URL` to `.env` (or set `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`) to enable Cloudinary locally.
+Production media uploads use Cloudinary.
 
 Heroku runs migrations automatically during each release. Verify deployment
 at `https://doctapp-backend.herokuapp.com/api/v1/health/`.

@@ -2,9 +2,23 @@
 import uuid
 
 import pytest
+from django.conf import settings
 from django.db import connection
 
 from apps.accounts.models import User
+
+
+def test_development_media_storage_matches_cloudinary_configuration():
+    """Development should use Cloudinary only when credentials are configured."""
+    expected_backend = (
+        "cloudinary_storage.storage.MediaCloudinaryStorage"
+        if settings.CLOUDINARY_CONFIGURED
+        else "django.core.files.storage.FileSystemStorage"
+    )
+    assert (
+        settings.STORAGES["default"]["BACKEND"]
+        == expected_backend
+    )
 
 
 @pytest.mark.django_db
