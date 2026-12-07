@@ -23,7 +23,7 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = env.list(
         "ALLOWED_HOSTS",
-        default=["localhost", "127.0.0.1", "192.168.5.184"],
+        default=["localhost", "127.0.0.1", "192.168.5.80"],
     )
 
 # --------------------------------------------------------------------------
