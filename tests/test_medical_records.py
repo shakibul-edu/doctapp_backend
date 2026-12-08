@@ -119,7 +119,12 @@ class TestPatientReports:
             label="Initial report",
         )
         assistant = create_user("report-assistant@example.com", User.Role.ASSISTANT)
-        DoctorAssistant.objects.create(doctor=doctor, assistant=assistant, active=True)
+        DoctorAssistant.objects.create(
+            doctor=doctor,
+            assistant=assistant,
+            active=True,
+            can_view_patient_profiles=True,
+        )
         client = APIClient()
         client.force_authenticate(assistant)
 

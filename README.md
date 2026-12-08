@@ -149,6 +149,19 @@ compatibility), `experience_years`, `consultation_fee`, `hospital`, and
 `location`. Doctor and hospital/chamber writes cannot select or change
 ownership or verification fields outside the authorized workflow.
 
+Doctors can list patients who have appointments with them:
+
+- `GET /api/v1/patients/managed/`
+
+Assistants can use the same endpoint with a doctor profile ID:
+
+- `GET /api/v1/patients/managed/?doctor_id={doctor_profile_id}`
+
+The assistant must have an active doctor relationship with
+`can_view_patient_profiles` enabled. The response is paginated, contains each
+patient once, and includes the patient user `id` and `patient_profile_id` when
+a profile exists. Use either ID to open that patient's medical reports.
+
 ## Patient medical reports
 
 Doctors and their active assistants can upload and update labeled patient

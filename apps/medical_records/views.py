@@ -55,6 +55,7 @@ class PatientReportAccessMixin:
                 doctor_ids = DoctorAssistant.objects.filter(
                     assistant=user,
                     active=True,
+                    can_view_patient_profiles=True,
                 ).values("doctor_id")
                 allowed = Appointment.objects.filter(
                     patient=patient_user,
