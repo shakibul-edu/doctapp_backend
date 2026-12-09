@@ -12,6 +12,7 @@ from .models import DoctorAssistant, DoctorProfile, Specialty
 from .serializers import (
     DoctorAssistantCreateSerializer,
     DoctorAssistantSerializer,
+    DoctorMeSerializer,
     DoctorPublicSerializer,
     DoctorWriteSerializer,
     SpecialtySerializer,
@@ -144,7 +145,7 @@ class DoctorMeView(generics.RetrieveUpdateAPIView):
     def get_serializer_class(self):
         if self.request.method in ("PATCH", "PUT"):
             return DoctorWriteSerializer
-        return DoctorPublicSerializer
+        return DoctorMeSerializer
 
 
 class DoctorAssistantListCreateView(generics.ListCreateAPIView):
