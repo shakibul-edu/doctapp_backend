@@ -65,6 +65,7 @@ class TestDoctorProfiles:
         assert client.get(f"/api/v1/doctors/{profile.id}/").status_code == 404
         me = client.get("/api/v1/doctors/me/")
         assert me.status_code == 200
+        assert me.data["medical_registration_number"] == "REG-1"
 
     def test_doctor_can_update_multiple_specialties(self):
         doctor = create_user("multi-specialty@example.com", User.Role.DOCTOR)
@@ -142,6 +143,7 @@ class TestDoctorProfiles:
         listing = client.get("/api/v1/doctors/")
         ids = [item["id"] for item in listing.data["results"]]
         assert str(approved_profile.id) in ids
+        assert "medical_registration_number" not in listing.data["results"][0]
 
 
 @pytest.mark.django_db

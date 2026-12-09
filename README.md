@@ -149,6 +149,36 @@ compatibility), `experience_years`, `consultation_fee`, `hospital`, and
 `location`. Doctor and hospital/chamber writes cannot select or change
 ownership or verification fields outside the authorized workflow.
 
+Doctors can list patients who have appointments with them:
+
+- `GET /api/v1/patients/managed/`
+
+Assistants can use the same endpoint with a doctor profile ID:
+
+- `GET /api/v1/patients/managed/?doctor_id={doctor_profile_id}`
+
+The assistant must have an active doctor relationship with
+`can_view_patient_profiles` enabled. The response is paginated, contains each
+patient once, and includes the patient user `id` and `patient_profile_id` when
+a profile exists. Use either ID to open that patient's medical reports.
+
+## Patient medical reports
+
+Doctors and their active assistants can upload and update labeled patient
+reports; each report can contain one or more images. The patient can view their
+own reports but cannot create or update them. Providers can access a patient's
+reports only when that doctor has an appointment with the patient.
+
+- `GET/POST /api/v1/medical-records/patients/{patient_id}/reports/`
+- `GET/PATCH /api/v1/medical-records/patients/{patient_id}/reports/{report_id}/`
+
+Send report uploads as `multipart/form-data` with a `label` field and one or
+more image parts using the same `files`, `images`, or `image` field name. A
+`PATCH` can change the label or append more image files. The patient path ID
+can be either the patient profile ID from `GET /api/v1/patients/me/` or the
+patient user ID from an appointment. Report responses include an `images`
+array of image URLs.
+
 ## React Native connectivity
 
 The backend listens on port `8000` and Docker publishes it to the host. Set

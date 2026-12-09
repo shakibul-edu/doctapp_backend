@@ -85,6 +85,11 @@ class DoctorPublicSerializer(serializers.ModelSerializer):
         return next(iter(obj.specialties.all()), None)
 
 
+class DoctorMeSerializer(DoctorPublicSerializer):
+    class Meta(DoctorPublicSerializer.Meta):
+        fields = DoctorPublicSerializer.Meta.fields + ("medical_registration_number",)
+
+
 class DoctorWriteSerializer(serializers.ModelSerializer):
     specialties = serializers.PrimaryKeyRelatedField(
         queryset=Specialty.objects.filter(active=True),
