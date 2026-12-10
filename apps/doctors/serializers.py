@@ -7,7 +7,7 @@ from .models import DoctorAssistant, DoctorProfile, Specialty
 class SpecialtySerializer(serializers.ModelSerializer):
     class Meta:
         model = Specialty
-        fields = ("id", "name")
+        fields = ("id", "name", "focus_area")
         read_only_fields = fields
 
 
@@ -79,7 +79,11 @@ class DoctorPublicSerializer(serializers.ModelSerializer):
         specialty = self._get_first_specialty(obj)
         if specialty is None:
             return None
-        return {"id": str(specialty.id), "name": specialty.name}
+        return {
+            "id": str(specialty.id),
+            "name": specialty.name,
+            "focus_area": specialty.focus_area,
+        }
 
     def _get_first_specialty(self, obj):
         return next(iter(obj.specialties.all()), None)

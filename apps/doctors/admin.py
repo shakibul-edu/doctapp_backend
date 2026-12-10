@@ -25,7 +25,7 @@ class DoctorProfileAdmin(admin.ModelAdmin):
 class SpecialtyAdmin(admin.ModelAdmin):
     list_display = ("name", "active", "updated_at")
     list_filter = ("active",)
-    search_fields = ("name",)
+    search_fields = ("name", "focus_area")
 
 
 @admin.register(DoctorAssistant)

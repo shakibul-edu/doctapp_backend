@@ -23,7 +23,10 @@ def create_approved_doctor(email, specialty="Cardiology"):
         medical_registration_number=f"REG-{email}",
         verification_status=DoctorProfile.VerificationStatus.APPROVED,
     )
-    specialty_record, _ = Specialty.objects.get_or_create(name=specialty)
+    specialty_record, _ = Specialty.objects.get_or_create(
+        name=specialty,
+        defaults={"focus_area": f"Diagnosis and treatment related to {specialty}."},
+    )
     doctor.specialties.add(specialty_record)
     return doctor
 
@@ -48,7 +51,11 @@ class TestDoctorFilters:
 
         assert response.status_code == 200
         specialty = Specialty.objects.get(name="Cardiology")
-        expected_specialties = [{"id": str(specialty.id), "name": "Cardiology"}]
+        expected_specialties = [{
+            "id": str(specialty.id),
+            "name": "Cardiology",
+            "focus_area": specialty.focus_area,
+        }]
         assert response.json()["specializations"] == expected_specialties
         assert response.json()["specialties"] == expected_specialties
         assert response.json()["hospitals"] == [
@@ -74,7 +81,11 @@ class TestDoctorFilters:
 
         response = client.get("/api/v1/doctors/specialties/")
         assert response.status_code == 200
-        assert response.json() == [{"id": str(specialty.id), "name": specialty.name}]
+        assert response.json() == [{
+            "id": str(specialty.id),
+            "name": specialty.name,
+            "focus_area": specialty.focus_area,
+        }]
 
         response = client.get("/api/v1/doctors/", {"specialty": str(specialty.id)})
         assert response.status_code == 200
@@ -126,12 +137,17 @@ class TestDoctorFilters:
         doctor_data = payload["results"][0]
         specialty = doctor.specialties.get()
         assert doctor_data["specialties"] == [
-            {"id": str(specialty.id), "name": specialty.name}
+            {
+                "id": str(specialty.id),
+                "name": specialty.name,
+                "focus_area": specialty.focus_area,
+            }
         ]
         assert doctor_data["specialty"] == "Cardiology"
         assert doctor_data["specialization"] == {
             "id": str(specialty.id),
             "name": specialty.name,
+            "focus_area": specialty.focus_area,
         }
         assert doctor_data["hospitals"] == [
             {"id": str(hospital.id), "name": "Example Hospital"}
