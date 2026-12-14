@@ -97,16 +97,25 @@ WSGI_APPLICATION = "config.wsgi.application"
 # --------------------------------------------------------------------------
 # Database
 # --------------------------------------------------------------------------
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", default="doctapp_db"),
-        "USER": env("POSTGRES_USER", default="doctapp_user"),
-        "PASSWORD": env("POSTGRES_PASSWORD", default="doctapp_password"),
-        "HOST": env("POSTGRES_HOST", default="db"),
-        "PORT": env("POSTGRES_PORT", default="5432"),
+database_url = env("DATABASE_URL", default="")
+if database_url:
+    DATABASES = {
+        "default": env.db("DATABASE_URL"),
     }
-}
+    DATABASES["default"].setdefault("CONN_MAX_AGE", 600)
+    DATABASES["default"].setdefault("OPTIONS", {})
+    DATABASES["default"]["OPTIONS"].setdefault("sslmode", "require")
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("POSTGRES_DB", default="doctapp_db"),
+            "USER": env("POSTGRES_USER", default="doctapp_user"),
+            "PASSWORD": env("POSTGRES_PASSWORD", default="doctapp_password"),
+            "HOST": env("POSTGRES_HOST", default="db"),
+            "PORT": env("POSTGRES_PORT", default="5432"),
+        }
+    }
 
 # --------------------------------------------------------------------------
 # Password validation
@@ -218,6 +227,7 @@ CORS_ALLOWED_ORIGINS = env.list(
         "http://localhost:8081",
         "http://localhost:19006",
         "http://10.0.2.2:8081",
+        "https://instuback.etuition.app",
     ],
 )
 CORS_ALLOW_CREDENTIALS = True

@@ -5,8 +5,12 @@ rotating, blacklistable SimpleJWT refresh tokens.
 
 ## Run with Docker
 
+Docker development uses the Neon database configured by `neon init` in `.env`;
+the local PostgreSQL container is not started. Keep `DATABASE_URL` set to the
+pooled Neon connection string for app traffic.
+
 ```shell
-docker compose up --build
+docker compose up --build --remove-orphans
 docker compose exec backend python manage.py migrate
 docker compose exec backend pytest
 ```

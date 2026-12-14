@@ -52,3 +52,5 @@ coverage.xml
 # mypy
 .mypy_cache/
 doctapp_five_development_prompts.md
+.neon
+node_modules/
