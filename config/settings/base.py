@@ -19,6 +19,7 @@ if env_file.exists():
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="insecure-change-me-in-production")
 DEBUG = env("DJANGO_DEBUG")
+OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = env.list(

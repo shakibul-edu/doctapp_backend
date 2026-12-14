@@ -17,6 +17,7 @@ from apps.appointments.views import (
     DoctorScheduleExceptionListCreateView,
     DoctorScheduleListCreateView,
 )
+from .triage_views import SymptomTriageChatView
 
 app_name = "doctors"
 
@@ -25,6 +26,7 @@ urlpatterns = [
     path("filter-options/", DoctorFilterOptionsView.as_view(), name="doctor-filter-options"),
     path("specialties/", DoctorSpecializationListView.as_view(), name="doctor-specialties"),
     path("specializations/", DoctorSpecializationListView.as_view(), name="doctor-specializations"),
+    path("triage/chat/", SymptomTriageChatView.as_view(), name="symptom-triage-chat"),
     path("me/", DoctorMeView.as_view(), name="doctor-me"),
     path("me/schedules/", DoctorScheduleListCreateView.as_view(), name="doctor-schedules"),
     path("me/schedules/<uuid:id>/", DoctorScheduleDetailView.as_view(), name="doctor-schedule-detail"),

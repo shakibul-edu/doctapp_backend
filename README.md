@@ -104,6 +104,22 @@ profiles are private and object ownership is enforced server-side. Doctor
 assistant relationships are active-only and scoped to the associated doctor;
 revoking a relationship removes the assistant's access immediately.
 
+## Symptom triage chat
+
+Set `OPENROUTER_API_KEY` in `.env` or the deployment environment. Authenticated
+patients can stream a triage conversation with:
+
+- `POST /api/v1/doctors/triage/chat/`
+- JSON body: `{"message":"...", "history":[{"role":"user","content":"..."}]}`
+- `history` is optional and accepts up to 10 recent `user`/`assistant` messages.
+
+The endpoint returns Server-Sent Events (`token`, `done`, or `error`). The
+catalog is read from active specialties and approved doctors with bookable
+appointment slots during the next seven days; the next three slots are shown
+per doctor. Suggested specialties and doctors are revalidated against the
+database before the `done` event. Common personal identifiers are redacted
+before user messages and history are sent to OpenRouter.
+
 ## Appointment scheduling
 
 - `GET /api/v1/doctors/{id}/availability/?date=YYYY-MM-DD&chamber={chamber_id}`
